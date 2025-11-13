@@ -1,0 +1,146 @@
+package santhosh;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+
+class Bug {
+    private String id;
+    private String projectName;
+    private String description;
+    private String status;
+
+    public Bug(String id, String projectName, String description, String status) {
+        this.id = id;
+        this.projectName = projectName;
+        this.description = description;
+        this.status = status;
+    }
+
+    public String getId() { return id; }
+    public String getProjectName() { return projectName; }
+    public String getDescription() { return description; }
+    public String getStatus() { return status; }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+}
+
+public class BugTracker extends JFrame {
+    private ArrayList<Bug> bugs;
+    private DefaultTableModel tableModel;
+    private JTable table;
+
+    private JTextField txtBugId, txtProjectName;
+    private JTextArea txtDescription;
+    private JComboBox<String> cmbStatus;
+
+    public BugTracker() {
+        bugs = new ArrayList<>();
+
+        setTitle("Student Project Bug Tracker");
+        setSize(800, 500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        // Layout
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        add(panel);
+
+        // === Input Panel ===
+        JPanel inputPanel = new JPanel(new GridLayout(5, 2, 8, 8));
+        inputPanel.setBorder(BorderFactory.createTitledBorder("Add New Bug"));
+
+        txtBugId = new JTextField();
+        txtProjectName = new JTextField();
+        txtDescription = new JTextArea(3, 20);
+        txtDescription.setLineWrap(true);
+        txtDescription.setWrapStyleWord(true);
+        JScrollPane descScroll = new JScrollPane(txtDescription);
+
+        cmbStatus = new JComboBox<>(new String[]{"Open", "In Progress", "Resolved"});
+
+        inputPanel.add(new JLabel("Bug ID:"));
+        inputPanel.add(txtBugId);
+        inputPanel.add(new JLabel("Project Name:"));
+        inputPanel.add(txtProjectName);
+        inputPanel.add(new JLabel("Description:"));
+        inputPanel.add(descScroll);
+        inputPanel.add(new JLabel("Status:"));
+        inputPanel.add(cmbStatus);
+
+        JButton btnAdd = new JButton("Add Bug");
+        JButton btnDelete = new JButton("Delete Selected");
+        inputPanel.add(btnAdd);
+        inputPanel.add(btnDelete);
+
+        panel.add(inputPanel, BorderLayout.NORTH);
+
+        // === Table Panel ===
+        String[] columnNames = {"Bug ID", "Project Name", "Description", "Status"};
+        tableModel = new DefaultTableModel(columnNames, 0);
+        table = new JTable(tableModel);
+        JScrollPane tableScroll = new JScrollPane(table);
+        panel.add(tableScroll, BorderLayout.CENTER);
+
+        // === Action Listeners ===
+        btnAdd.addActionListener(e -> addBug());
+        btnDelete.addActionListener(e -> deleteBug());
+
+        // === Show Window ===
+        setVisible(true);
+    }
+
+    private void addBug() {
+        String id = txtBugId.getText().trim();
+        String project = txtProjectName.getText().trim();
+        String desc = txtDescription.getText().trim();
+        String status = (String) cmbStatus.getSelectedItem();
+
+        if (id.isEmpty() || project.isEmpty() || desc.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please fill all fields!", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        // Check for duplicate IDs
+        for (Bug b : bugs) {
+            if (b.getId().equals(id)) {
+                JOptionPane.showMessageDialog(this, "Bug ID already exists!", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
+
+        Bug bug = new Bug(id, project, desc, status);
+        bugs.add(bug);
+
+        tableModel.addRow(new Object[]{id, project, desc, status});
+
+        // Clear input
+        txtBugId.setText("");
+        txtProjectName.setText("");
+        txtDescription.setText("");
+        cmbStatus.setSelectedIndex(0);
+    }
+
+    private void deleteBug() {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Select a bug to delete!", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String bugId = (String) tableModel.getValueAt(selectedRow, 0);
+
+        // Remove from ArrayList
+        bugs.removeIf(b -> b.getId().equals(bugId));
+
+        // Remove from table
+        tableModel.removeRow(selectedRow);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(BugTracker::new);
+    }
+}
